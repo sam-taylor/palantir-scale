@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "palantir-scale"
+version = "0.1.0"
+description = "Chunked associative MAGIC and underflow-safe pseudotime for Palantir"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+dependencies = ["numpy", "scipy", "pandas", "anndata"]
+
+[tool.setuptools]
+py-modules = ["palantir_scale"]
