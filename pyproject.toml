@@ -5,11 +5,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "palantir-scale"
 version = "0.1.0"
-description = "Chunked associative MAGIC imputation for Palantir"
+description = "Palantir MAGIC imputation without materializing T^n"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.9"
-dependencies = ["numpy", "scipy", "pandas", "anndata"]
+dependencies = ["numpy", "scipy", "pandas", "anndata", "joblib"]
 
 [tool.setuptools]
 py-modules = ["palantir_scale"]

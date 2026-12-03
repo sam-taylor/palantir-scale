@@ -27,37 +27,25 @@ class TestPalantirScale(unittest.TestCase):
         a1, T, X = make_data()
         a2 = a1.copy()
         ref = palantir.utils.run_magic_imputation(a1, n_steps=3, n_jobs=1)
-        got = palantir_scale.run_magic_imputation(a2, n_steps=3, chunk_size=17, backend="cpu")
+        got = palantir_scale.run_magic_imputation(a2, n_steps=3, n_jobs=1)
         np.testing.assert_allclose(got.toarray(), ref.toarray(), rtol=1e-4, atol=1e-5)
 
         df = pd.DataFrame(X, index=a1.obs_names, columns=a1.var_names)
         ref_df = palantir.utils.run_magic_imputation(df, dm_res={"T": T}, n_steps=3, n_jobs=1)
-        got_df = palantir_scale.run_magic_imputation(df, dm_res={"T": T}, n_steps=3, chunk_size=17, backend="cpu")
+        got_df = palantir_scale.run_magic_imputation(df, dm_res={"T": T}, n_steps=3, n_jobs=1)
         np.testing.assert_allclose(got_df.values, ref_df.values, rtol=1e-4, atol=1e-5)
 
     def test_clip_zero_matches_palantir(self):
         a1, T, X = make_data(n=60, g=20, seed=3)
         X_neg = X - 0.5
         ref = palantir.utils.run_magic_imputation(X_neg, dm_res={"T": T}, n_steps=2, n_jobs=1, sparse=False, clip_threshold=0.0)
-        got = palantir_scale.run_magic_imputation(X_neg, dm_res={"T": T}, n_steps=2, sparse=False, clip_threshold=0.0, backend="cpu")
+        got = palantir_scale.run_magic_imputation(X_neg, dm_res={"T": T}, n_steps=2, n_jobs=1, sparse=False, clip_threshold=0.0)
         np.testing.assert_allclose(got, ref, rtol=1e-4, atol=1e-5)
-
-    def test_magic_torch(self):
-        try:
-            import torch
-        except ImportError:
-            self.skipTest("torch not installed")
-        a1, _, _ = make_data(seed=1)
-        a2 = a1.copy()
-        ref = palantir_scale.run_magic_imputation(a1, chunk_size=20, backend="cpu")
-        dev = "cuda" if torch.cuda.is_available() else "cpu"
-        got = palantir_scale.run_magic_imputation(a2, chunk_size=20, backend="torch", device=dev)
-        np.testing.assert_allclose(got.toarray(), ref.toarray(), rtol=1e-4, atol=1e-5)
 
     def test_patch_palantir(self):
         orig = palantir.utils.run_magic_imputation
         try:
-            palantir_scale.patch_palantir(backend="cpu", chunk_size=20)
+            palantir_scale.patch_palantir()
             a, _, _ = make_data(n=50, g=30, seed=2)
             out = palantir.utils.run_magic_imputation(a, n_steps=3)
             self.assertEqual(out.shape, (50, 30))
