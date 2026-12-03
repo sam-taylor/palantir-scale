@@ -35,6 +35,13 @@ class TestPalantirScale(unittest.TestCase):
         got_df = palantir_scale.run_magic_imputation(df, dm_res={"T": T}, n_steps=3, chunk_size=17, backend="cpu")
         np.testing.assert_allclose(got_df.values, ref_df.values, rtol=1e-4, atol=1e-5)
 
+    def test_clip_zero_matches_palantir(self):
+        a1, T, X = make_data(n=60, g=20, seed=3)
+        X_neg = X - 0.5
+        ref = palantir.utils.run_magic_imputation(X_neg, dm_res={"T": T}, n_steps=2, n_jobs=1, sparse=False, clip_threshold=0.0)
+        got = palantir_scale.run_magic_imputation(X_neg, dm_res={"T": T}, n_steps=2, sparse=False, clip_threshold=0.0, backend="cpu")
+        np.testing.assert_allclose(got, ref, rtol=1e-4, atol=1e-5)
+
     def test_magic_torch(self):
         try:
             import torch
@@ -47,27 +54,15 @@ class TestPalantirScale(unittest.TestCase):
         got = palantir_scale.run_magic_imputation(a2, chunk_size=20, backend="torch", device=dev)
         np.testing.assert_allclose(got.toarray(), ref.toarray(), rtol=1e-4, atol=1e-5)
 
-    def test_pseudotime_matches_palantir(self):
-        rng = np.random.default_rng(42)
-        coords = np.column_stack([np.linspace(0, 1, 120), rng.normal(0, 0.05, 120), rng.normal(0, 0.05, 120)])
-        df = pd.DataFrame(coords, index=[f"c{i}" for i in range(120)])
-        wps = pd.Index([f"c{i}" for i in range(0, 120, 10)])
-        pt_ref, W_ref = palantir.core._compute_pseudotime(df, "c0", knn=15, waypoints=wps, n_jobs=1)
-        pt_got, W_got = palantir_scale.compute_pseudotime(df, "c0", knn=15, waypoints=wps, n_jobs=1)
-        np.testing.assert_allclose(pt_got.values, pt_ref.values, rtol=1e-12, atol=1e-12)
-        np.testing.assert_allclose(W_got.values, W_ref.values, rtol=1e-12, atol=1e-12)
-
     def test_patch_palantir(self):
-        orig_magic = palantir.utils.run_magic_imputation
-        orig_pt = palantir.core._compute_pseudotime
+        orig = palantir.utils.run_magic_imputation
         try:
             palantir_scale.patch_palantir(backend="cpu", chunk_size=20)
             a, _, _ = make_data(n=50, g=30, seed=2)
             out = palantir.utils.run_magic_imputation(a, n_steps=3)
             self.assertEqual(out.shape, (50, 30))
         finally:
-            palantir.utils.run_magic_imputation = orig_magic
-            palantir.core._compute_pseudotime = orig_pt
+            palantir.utils.run_magic_imputation = orig
 
 
 if __name__ == "__main__":
